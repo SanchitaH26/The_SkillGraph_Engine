@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SkillGraph">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>People — SkillGraph</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .people-grid { animation: fadeUp 0.5s 0.15s ease both; }
+    .person-card { animation: fadeUp 0.4s ease both; }
+  </style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a class="topbar-logo" href="index.html">
+    <span class="logo-dot"></span>SkillGraph
+  </a>
+  <div class="topbar-nav">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="people.html" class="active">People</a>
+    <a href="graph.html">Graph</a>
+    <a href="add-user.html">+ Add</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+  <div class="people-header">
+    <div>
+      <div style="font-family:var(--font-mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px">// people</div>
+      <h1 style="font-size:42px;font-weight:800;letter-spacing:-2px">
+        All People
+      </h1>
+    </div>
+    <a class="btn-add" href="add-user.html">＋ Add Person</a>
+  </div>
+
+  <div class="people-grid" id="peopleGrid">
+    <div class="state-msg">Loading from database…</div>
+  </div>
+
+</div>
+
+<script>
+fetch("/people")
+  .then(res => { if (!res.ok) throw new Error("Server error"); return res.json(); })
+  .then(people => {
+    const grid = document.getElementById("peopleGrid");
+    grid.innerHTML = "";
+
+    if (people.length === 0) {
+      grid.innerHTML = '<div class="state-msg">No people found. <a href="add-user.html" style="color:var(--neon-blue)">Add one →</a></div>';
+      return;
+    }
+
+    const colors = [
+      ["var(--neon-blue)","var(--neon-teal)"],
+      ["var(--neon-green)","var(--neon-teal)"],
+      ["var(--neon-orange)","var(--neon-pink)"],
+      ["var(--neon-pink)","var(--neon-blue)"],
+      ["var(--neon-teal)","var(--neon-green)"],
+    ];
+
+    people.forEach((person, i) => {
+      const [c1, c2] = colors[i % colors.length];
+      const card = document.createElement("div");
+      card.className = "person-card";
+      card.style.animationDelay = (i * 0.04) + "s";
+      card.innerHTML = `
+        <div class="person-avatar" style="background:linear-gradient(135deg,${c1},${c2});box-shadow:0 0 20px ${c1}55">
+          ${person.charAt(0).toUpperCase()}
+        </div>
+        <div class="person-name">${person}</div>
+        <div class="person-label">VIEW PROFILE</div>
+      `;
+      card.onclick = () => { window.location.href = "person.html?name=" + encodeURIComponent(person); };
+      grid.appendChild(card);
+    });
+  })
+  .catch(err => {
+    document.getElementById("peopleGrid").innerHTML =
+      '<div class="state-msg" style="color:#ff4fa3">Failed to load. Is the server running?</div>';
+    console.error(err);
+  });
+</script>
+
+  <script src="/pwa-register.js"></script>
+</body>
+</html>

@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SkillGraph">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>Add Person</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d0d14;
+      --surface: #16161f;
+      --surface2: #1e1e2e;
+      --border: #2a2a3d;
+      --accent: #7c6fff;
+      --accent2: #ff6b9d;
+      --skill-color: #2ecc71;
+      --project-color: #ff9f43;
+      --inferred-color: #1ab3b3;
+      --text: #e8e8f0;
+      --muted: #6b6b88;
+      --error: #ff6b9d;
+      --success: #2ecc71;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; top: -200px; left: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(124,111,255,0.1) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+
+    .page {
+      position: relative; z-index: 1;
+      max-width: 680px; margin: 0 auto;
+      padding: 48px 28px 80px;
+    }
+
+    /* ── Header ── */
+    .header { margin-bottom: 40px; animation: fadeDown 0.4s ease both; }
+
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--muted); text-decoration: none;
+      font-size: 13px; font-family: 'Space Mono', monospace;
+      margin-bottom: 24px; transition: color 0.2s;
+    }
+    .back-link:hover { color: var(--accent); }
+    .back-link::before { content: '←'; }
+
+    .header h1 {
+      font-family: 'Space Mono', monospace;
+      font-size: 28px; font-weight: 700;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .header p { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+    /* ── Step indicator ── */
+    .steps {
+      display: flex; align-items: center; gap: 0;
+      margin-bottom: 36px;
+      animation: fadeDown 0.4s 0.05s ease both;
+    }
+
+    .step-item {
+      display: flex; align-items: center; gap: 10px;
+      flex: 1;
+    }
+
+    .step-circle {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700;
+      border: 2px solid var(--border);
+      color: var(--muted); flex-shrink: 0;
+      transition: all 0.3s;
+    }
+    .step-circle.active  { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 12px rgba(124,111,255,0.4); }
+    .step-circle.done    { background: var(--accent); border-color: var(--accent); color: white; }
+
+    .step-label { font-size: 12px; color: var(--muted); transition: color 0.3s; }
+    .step-label.active { color: var(--text); }
+
+    .step-line {
+      flex: 1; height: 1px; background: var(--border); margin: 0 8px;
+      transition: background 0.3s;
+    }
+    .step-line.done { background: var(--accent); }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden;
+      animation: fadeUp 0.4s 0.1s ease both;
+    }
+
+    .card-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted);
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .card-body { padding: 24px; }
+
+    /* ── Form elements ── */
+    label {
+      display: block; font-size: 13px; font-weight: 600;
+      color: var(--muted); margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="text"] {
+      width: 100%; padding: 12px 16px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 15px;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124,111,255,0.15);
+    }
+    input[type="text"]::placeholder { color: var(--muted); }
+
+    .input-hint {
+      font-size: 12px; color: var(--muted); margin-top: 6px;
+    }
+
+    /* ── Tag input area ── */
+    .tag-input-wrap {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      cursor: text; transition: border-color 0.2s, box-shadow 0.2s;
+      min-height: 50px;
+    }
+    .tag-input-wrap:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124,111,255,0.15);
+    }
+
+    .tag-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 6px;
+      font-size: 13px; font-weight: 600;
+    }
+    .tag-chip.skill   { background: rgba(46,204,113,0.12); color: var(--skill-color); border: 1px solid rgba(46,204,113,0.25); }
+    .tag-chip.project { background: rgba(255,159,67,0.12); color: var(--project-color); border: 1px solid rgba(255,159,67,0.25); }
+
+    .tag-chip .remove {
+      cursor: pointer; opacity: 0.6; font-size: 15px;
+      line-height: 1; transition: opacity 0.15s;
+    }
+    .tag-chip .remove:hover { opacity: 1; }
+
+    .tag-input-field {
+      flex: 1; min-width: 140px; background: transparent;
+      border: none; outline: none; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 14px;
+      padding: 2px 4px;
+    }
+    .tag-input-field::placeholder { color: var(--muted); }
+
+    /* ── Inferred preview ── */
+    .inferred-preview {
+      display: none;
+      margin-top: 14px;
+      background: rgba(26,179,179,0.06);
+      border: 1px solid rgba(26,179,179,0.2);
+      border-radius: 10px; padding: 14px 16px;
+    }
+    .inferred-preview .ip-label {
+      font-size: 11px; font-family: 'Space Mono', monospace;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--inferred-color); margin-bottom: 10px;
+    }
+    .inferred-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .inferred-chip {
+      padding: 3px 10px; border-radius: 6px; font-size: 12px;
+      background: rgba(26,179,179,0.1); color: var(--inferred-color);
+      border: 1px solid rgba(26,179,179,0.2);
+    }
+
+    /* ── Buttons ── */
+    .btn-row {
+      display: flex; gap: 12px; justify-content: flex-end;
+      margin-top: 28px;
+    }
+
+    .btn {
+      padding: 11px 24px; border-radius: 10px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+      cursor: pointer; border: none; transition: all 0.2s;
+    }
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #9d8fff);
+      color: white; box-shadow: 0 4px 16px rgba(124,111,255,0.35);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(124,111,255,0.45); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ── Review step ── */
+    .review-section { margin-bottom: 20px; }
+    .review-section h3 {
+      font-size: 12px; font-family: 'Space Mono', monospace;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 10px;
+    }
+    .review-name {
+      font-size: 22px; font-weight: 700;
+      font-family: 'Space Mono', monospace;
+      color: var(--accent);
+    }
+    .review-tags { display: flex; flex-wrap: wrap; gap: 7px; }
+
+    /* ── Success screen ── */
+    .success-screen {
+      display: none; text-align: center; padding: 40px 20px;
+    }
+    .success-icon {
+      font-size: 56px; margin-bottom: 16px;
+      animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    .success-screen h2 {
+      font-family: 'Space Mono', monospace; font-size: 22px;
+      color: var(--success); margin-bottom: 8px;
+    }
+    .success-screen p { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+    .success-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .success-btns a {
+      padding: 11px 22px; border-radius: 10px; text-decoration: none;
+      font-weight: 600; font-size: 14px; transition: all 0.2s;
+    }
+    .btn-outline {
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-filled {
+      background: linear-gradient(135deg, var(--accent), #9d8fff);
+      color: white; box-shadow: 0 4px 14px rgba(124,111,255,0.35);
+    }
+
+    /* ── Error/alert ── */
+    .alert {
+      display: none; padding: 12px 16px; border-radius: 10px;
+      font-size: 13px; margin-bottom: 16px;
+    }
+    .alert-error {
+      background: rgba(255,107,157,0.1); border: 1px solid rgba(255,107,157,0.3);
+      color: var(--error);
+    }
+
+    @keyframes fadeDown {
+      from { opacity:0; transform:translateY(-12px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(12px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    @keyframes popIn {
+      from { opacity:0; transform:scale(0.5); }
+      to   { opacity:1; transform:scale(1); }
+    }
+
+    /* hide all steps by default */
+    .step-panel { display: none; }
+    .step-panel.active { display: block; }
+  </style>
+</head>
+
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <a class="back-link" href="dashboard.html">Back to Dashboard</a>
+    <h1>Add New Person</h1>
+    <p>Fill in the details below — skills will be auto-inferred too.</p>
+  </div>
+
+  <!-- Step Indicator -->
+  <div class="steps" id="stepsBar">
+    <div class="step-item">
+      <div class="step-circle active" id="sc1">1</div>
+      <div class="step-label active" id="sl1">Name</div>
+    </div>
+    <div class="step-line" id="line1"></div>
+    <div class="step-item">
+      <div class="step-circle" id="sc2">2</div>
+      <div class="step-label" id="sl2">Skills</div>
+    </div>
+    <div class="step-line" id="line2"></div>
+    <div class="step-item">
+      <div class="step-circle" id="sc3">3</div>
+      <div class="step-label" id="sl3">Projects</div>
+    </div>
+    <div class="step-line" id="line3"></div>
+    <div class="step-item">
+      <div class="step-circle" id="sc4">4</div>
+      <div class="step-label" id="sl4">Confirm</div>
+    </div>
+  </div>
+
+  <!-- Alert -->
+  <div class="alert alert-error" id="alertBox"></div>
+
+  <!-- STEP 1 — Name -->
+  <div class="step-panel active" id="panel1">
+    <div class="card">
+      <div class="card-header">
+        <span class="dot" style="background:#7c6fff;box-shadow:0 0 8px #7c6fff"></span>
+        Step 1 — Who are you adding?
+      </div>
+      <div class="card-body">
+        <label for="nameInput">Full Name</label>
+        <input type="text" id="nameInput" placeholder="e.g. Alice Johnson" autocomplete="off">
+        <p class="input-hint">This will be the unique identifier in the database.</p>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="goToStep(2)">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 — Skills -->
+  <div class="step-panel" id="panel2">
+    <div class="card">
+      <div class="card-header">
+        <span class="dot" style="background:#2ecc71;box-shadow:0 0 8px #2ecc71"></span>
+        Step 2 — What are their skills?
+      </div>
+      <div class="card-body">
+        <label>Skills <span style="color:var(--muted);font-weight:400">(press Enter or comma to add)</span></label>
+        <div class="tag-input-wrap" id="skillWrap" onclick="document.getElementById('skillField').focus()">
+          <input class="tag-input-field" id="skillField" placeholder="e.g. React, Python, Docker…">
+        </div>
+        <p class="input-hint">Add as many skills as you like. At least one is required.</p>
+
+        <!-- Live inferred preview -->
+        <div class="inferred-preview" id="inferredPreview">
+          <div class="ip-label">🔍 Skills that will be auto-inferred</div>
+          <div class="inferred-chips" id="inferredChips"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-ghost" onclick="goToStep(1)">← Back</button>
+          <button class="btn btn-primary" onclick="goToStep(3)">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 — Projects -->
+  <div class="step-panel" id="panel3">
+    <div class="card">
+      <div class="card-header">
+        <span class="dot" style="background:#ff9f43;box-shadow:0 0 8px #ff9f43"></span>
+        Step 3 — Projects worked on
+      </div>
+      <div class="card-body">
+        <label>Projects <span style="color:var(--muted);font-weight:400">(optional — press Enter or comma to add)</span></label>
+        <div class="tag-input-wrap" id="projectWrap" onclick="document.getElementById('projectField').focus()">
+          <input class="tag-input-field" id="projectField" placeholder="e.g. E-Commerce App, AI Chatbot…">
+        </div>
+        <p class="input-hint">Leave empty if no projects to add right now.</p>
+        <div class="btn-row">
+          <button class="btn btn-ghost" onclick="goToStep(2)">← Back</button>
+          <button class="btn btn-primary" onclick="goToStep(4)">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4 — Review & Confirm -->
+  <div class="step-panel" id="panel4">
+    <div class="card">
+      <div class="card-header">
+        <span class="dot" style="background:var(--accent);box-shadow:0 0 8px var(--accent)"></span>
+        Step 4 — Review &amp; Confirm
+      </div>
+      <div class="card-body">
+        <div class="review-section">
+          <h3>Name</h3>
+          <div class="review-name" id="reviewName">—</div>
+        </div>
+        <div class="review-section">
+          <h3>Direct Skills</h3>
+          <div class="review-tags" id="reviewSkills"></div>
+        </div>
+        <div class="review-section" id="reviewInferredSection">
+          <h3>Inferred Skills <span style="color:var(--inferred-color)">(auto-detected)</span></h3>
+          <div class="review-tags" id="reviewInferred"></div>
+        </div>
+        <div class="review-section" id="reviewProjectsSection">
+          <h3>Projects</h3>
+          <div class="review-tags" id="reviewProjects"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" onclick="goToStep(3)">← Back</button>
+          <button class="btn btn-primary" id="submitBtn" onclick="submitUser()">✓ Save to Database</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Screen -->
+  <div class="success-screen" id="successScreen">
+    <div class="success-icon">🎉</div>
+    <h2>Person Added!</h2>
+    <p id="successMsg">Successfully saved to the database.</p>
+    <div class="success-btns">
+      <a class="success-btns-link btn-outline" href="add-user.html">+ Add Another</a>
+      <a class="success-btns-link btn-filled" id="viewPersonLink" href="people.html">View Profile →</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── State ──
+  let skills   = [];
+  let projects = [];
+  let currentStep = 1;
+
+  // Inline inference map (mirrors server — keeps preview instant, no extra API call)
+  const SKILL_MAP = {
+    "React":          ["JavaScript", "Web Development", "HTML", "CSS"],
+    "ReactJS":        ["JavaScript", "Web Development", "HTML", "CSS"],
+    "React.js":       ["JavaScript", "Web Development", "HTML", "CSS"],
+    "Vue":            ["JavaScript", "Web Development", "HTML", "CSS"],
+    "Vue.js":         ["JavaScript", "Web Development", "HTML", "CSS"],
+    "Angular":        ["JavaScript", "TypeScript", "Web Development", "HTML", "CSS"],
+    "Next.js":        ["JavaScript", "React", "Web Development", "HTML", "CSS"],
+    "Nuxt.js":        ["JavaScript", "Vue.js", "Web Development"],
+    "Svelte":         ["JavaScript", "Web Development", "HTML", "CSS"],
+    "TypeScript":     ["JavaScript"],
+    "Node.js":        ["JavaScript", "Backend Development"],
+    "Express":        ["Node.js", "JavaScript", "Backend Development"],
+    "Express.js":     ["Node.js", "JavaScript", "Backend Development"],
+    "Tailwind CSS":   ["CSS", "Web Development"],
+    "Bootstrap":      ["CSS", "HTML", "Web Development"],
+    "SASS":           ["CSS", "Web Development"],
+    "Django":         ["Python", "Backend Development", "Web Development"],
+    "Flask":          ["Python", "Backend Development", "Web Development"],
+    "FastAPI":        ["Python", "Backend Development", "Web Development"],
+    "Pandas":         ["Python", "Data Analysis"],
+    "NumPy":          ["Python", "Data Analysis"],
+    "Scikit-learn":   ["Python", "Machine Learning", "Data Analysis"],
+    "TensorFlow":     ["Python", "Machine Learning", "Deep Learning"],
+    "PyTorch":        ["Python", "Machine Learning", "Deep Learning"],
+    "Keras":          ["Python", "Machine Learning", "Deep Learning", "TensorFlow"],
+    "Machine Learning":  ["Data Analysis", "Statistics"],
+    "Deep Learning":     ["Machine Learning", "Neural Networks"],
+    "NLP":               ["Machine Learning", "Python"],
+    "Computer Vision":   ["Machine Learning", "Python", "Deep Learning"],
+    "LLMs":              ["NLP", "Machine Learning", "Python"],
+    "MongoDB":        ["NoSQL", "Database Management"],
+    "PostgreSQL":     ["SQL", "Database Management"],
+    "MySQL":          ["SQL", "Database Management"],
+    "SQLite":         ["SQL", "Database Management"],
+    "Redis":          ["Database Management", "Caching"],
+    "Neo4j":          ["Graph Databases", "Database Management", "Cypher"],
+    "Firebase":       ["NoSQL", "Database Management", "Cloud"],
+    "Docker":         ["DevOps", "Linux"],
+    "Kubernetes":     ["Docker", "DevOps", "Cloud"],
+    "AWS":            ["Cloud", "DevOps"],
+    "GCP":            ["Cloud", "DevOps"],
+    "Azure":          ["Cloud", "DevOps"],
+    "CI/CD":          ["DevOps", "Git"],
+    "Terraform":      ["DevOps", "Cloud"],
+    "Spring Boot":    ["Java", "Backend Development"],
+    "Spring":         ["Java", "Backend Development"],
+    "Hibernate":      ["Java", "SQL"],
+    "React Native":   ["JavaScript", "React", "Mobile Development"],
+    "Flutter":        ["Dart", "Mobile Development"],
+    "Swift":          ["iOS Development", "Mobile Development"],
+    "Kotlin":         ["Android Development", "Mobile Development", "Java"],
+    "GitHub":         ["Git", "Version Control"],
+    "GitLab":         ["Git", "Version Control"],
+    "Rust":           ["Systems Programming"],
+    "C++":            ["C", "Systems Programming"],
+    "C":              ["Systems Programming"],
+    "GraphQL":        ["API Development", "Web Development"],
+    "REST API":       ["API Development", "Web Development"],
+  };
+
+  function getInferred(directSkills) {
+    const directSet   = new Set(directSkills.map(s => s.trim()));
+    const inferredSet = new Set();
+    directSkills.forEach(skill => {
+      (SKILL_MAP[skill.trim()] || []).forEach(imp => {
+        if (!directSet.has(imp)) inferredSet.add(imp);
+      });
+    });
+    return [...inferredSet];
+  }
+
+  // ── Step navigation ──
+  function goToStep(step) {
+    hideAlert();
+
+    if (step === 2) {
+      const name = document.getElementById("nameInput").value.trim();
+      if (!name) { showAlert("Please enter a name."); return; }
+    }
+
+    if (step === 3) {
+      if (skills.length === 0) { showAlert("Please add at least one skill."); return; }
+    }
+
+    if (step === 4) {
+      buildReview();
+    }
+
+    // Update step circles
+    for (let i = 1; i <= 4; i++) {
+      const sc = document.getElementById("sc" + i);
+      const sl = document.getElementById("sl" + i);
+      sc.className = "step-circle" + (i < step ? " done" : i === step ? " active" : "");
+      sl.className = "step-label"  + (i === step ? " active" : "");
+      if (i < step) sc.innerHTML = "✓";
+      else sc.innerHTML = i;
+      if (i < 4) {
+        const line = document.getElementById("line" + i);
+        line.className = "step-line" + (i < step ? " done" : "");
+      }
+    }
+
+    // Show panel
+    document.querySelectorAll(".step-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById("panel" + step).classList.add("active");
+    currentStep = step;
+  }
+
+  // ── Tag input — Skills ──
+  setupTagInput("skillField", "skillWrap", "skill", skills, updateInferredPreview);
+
+  // ── Tag input — Projects ──
+  setupTagInput("projectField", "projectWrap", "project", projects, null);
+
+  function setupTagInput(fieldId, wrapId, cls, arr, onChange) {
+    const field = document.getElementById(fieldId);
+    field.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === ",") {
+        e.preventDefault();
+        const val = field.value.trim().replace(/,$/, "");
+        if (val && !arr.includes(val)) {
+          arr.push(val);
+          renderChip(wrapId, cls, arr, val, onChange);
+          if (onChange) onChange();
+        }
+        field.value = "";
+      }
+      if (e.key === "Backspace" && field.value === "" && arr.length > 0) {
+        const removed = arr.pop();
+        const wrap = document.getElementById(wrapId);
+        const chips = wrap.querySelectorAll(".tag-chip");
+        chips[chips.length - 1].remove();
+        if (onChange) onChange();
+      }
+    });
+    // also allow adding on blur
+    field.addEventListener("blur", () => {
+      const val = field.value.trim().replace(/,$/, "");
+      if (val && !arr.includes(val)) {
+        arr.push(val);
+        renderChip(wrapId, cls, arr, val, onChange);
+        if (onChange) onChange();
+      }
+      field.value = "";
+    });
+  }
+
+  function renderChip(wrapId, cls, arr, val, onChange) {
+    const wrap  = document.getElementById(wrapId);
+    const field = wrap.querySelector(".tag-input-field");
+    const chip  = document.createElement("div");
+    chip.className = "tag-chip " + cls;
+    chip.innerHTML = `${val}<span class="remove" title="Remove">×</span>`;
+    chip.querySelector(".remove").addEventListener("click", () => {
+      const idx = arr.indexOf(val);
+      if (idx > -1) arr.splice(idx, 1);
+      chip.remove();
+      if (onChange) onChange();
+    });
+    wrap.insertBefore(chip, field);
+  }
+
+  // ── Live inferred preview ──
+  function updateInferredPreview() {
+    const inferred = getInferred(skills);
+    const preview  = document.getElementById("inferredPreview");
+    const chips    = document.getElementById("inferredChips");
+
+    if (inferred.length === 0) {
+      preview.style.display = "none";
+      return;
+    }
+    preview.style.display = "block";
+    chips.innerHTML = inferred.map(s => `<span class="inferred-chip">${s}</span>`).join("");
+  }
+
+  // ── Build review ──
+  function buildReview() {
+    const name     = document.getElementById("nameInput").value.trim();
+    const inferred = getInferred(skills);
+
+    document.getElementById("reviewName").innerText = name;
+
+    fillReviewTags("reviewSkills", skills, "skill",   "#2ecc71");
+    fillReviewTags("reviewInferred", inferred, "inferred", "#1ab3b3");
+    fillReviewTags("reviewProjects", projects, "project", "#ff9f43");
+
+    document.getElementById("reviewInferredSection").style.display =
+      inferred.length > 0 ? "block" : "none";
+    document.getElementById("reviewProjectsSection").style.display =
+      projects.length > 0 ? "block" : "none";
+  }
+
+  function fillReviewTags(containerId, items, cls, color) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = "";
+    if (items.length === 0) {
+      el.innerHTML = `<span style="color:var(--muted);font-size:13px">None</span>`;
+      return;
+    }
+    items.forEach(item => {
+      const span = document.createElement("span");
+      span.className = "tag-chip " + cls;
+      span.innerText = item;
+      el.appendChild(span);
+    });
+  }
+
+  // ── Submit ──
+  async function submitUser() {
+    const name = document.getElementById("nameInput").value.trim();
+    const btn  = document.getElementById("submitBtn");
+    btn.disabled = true;
+    btn.innerText = "Saving…";
+    hideAlert();
+
+    try {
+      const res = await fetch("/adduser", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, skills, projects })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showAlert(data.error || "Something went wrong.");
+        btn.disabled = false;
+        btn.innerText = "✓ Save to Database";
+        return;
+      }
+
+      // Show success screen
+      document.querySelectorAll(".step-panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("stepsBar").style.display = "none";
+      document.getElementById("successScreen").style.display = "block";
+      document.getElementById("successMsg").innerText =
+        `"${name}" has been saved with ${skills.length} skill(s) and ${projects.length} project(s).`;
+      document.getElementById("viewPersonLink").href =
+        "person.html?name=" + encodeURIComponent(name);
+
+    } catch (err) {
+      showAlert("Network error — is the server running?");
+      btn.disabled = false;
+      btn.innerText = "✓ Save to Database";
+      console.error(err);
+    }
+  }
+
+  // ── Alert helpers ──
+  function showAlert(msg) {
+    const el = document.getElementById("alertBox");
+    el.innerText = msg;
+    el.style.display = "block";
+  }
+  function hideAlert() {
+    document.getElementById("alertBox").style.display = "none";
+  }
+
+  // ── Enter to advance on name field ──
+  document.getElementById("nameInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") goToStep(2);
+  });
+</script>
+  <script src="/pwa-register.js"></script>
+</body>
+</html>

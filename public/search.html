@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SkillGraph">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>Skill Search — SkillGraph</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#080810;--surface:#12121e;--surface2:#1a1a2e;
+      --border:rgba(255,255,255,0.07);--border-hover:rgba(255,255,255,0.15);
+      --neon-blue:#4fc3f7;--neon-green:#39ff85;--neon-orange:#ff9f43;
+      --neon-pink:#ff4fa3;--neon-teal:#1de9d5;--accent:#7c6fff;
+      --text:#eeeef5;--text-muted:#5a5a7a;--text-dim:#9090b0;
+      --font-display:'Syne',sans-serif;--font-mono:'JetBrains Mono',monospace;
+      --radius:14px;--radius-sm:8px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:var(--font-display);background:var(--bg);color:var(--text);min-height:100vh;}
+    body::before{content:'';position:fixed;inset:0;z-index:0;
+      background-image:linear-gradient(rgba(79,195,247,0.04) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(79,195,247,0.04) 1px,transparent 1px);
+      background-size:48px 48px;pointer-events:none;}
+
+    .topbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;
+      padding:16px 32px;background:rgba(8,8,16,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+    .topbar-logo{font-family:var(--font-display);font-weight:800;font-size:17px;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:10px;}
+    .logo-dot{width:10px;height:10px;border-radius:50%;background:var(--neon-green);box-shadow:0 0 12px var(--neon-green);animation:pulse 2s ease-in-out infinite;}
+    .topbar-nav{display:flex;gap:4px;}
+    .topbar-nav a{padding:7px 16px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:12px;color:var(--text-dim);text-decoration:none;transition:all 0.2s;border:1px solid transparent;}
+    .topbar-nav a:hover,.topbar-nav a.active{color:var(--neon-blue);background:rgba(79,195,247,0.08);border-color:rgba(79,195,247,0.2);}
+
+    .page-wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:0 32px 80px;}
+
+    .search-header{padding:52px 0 36px;animation:fadeDown 0.5s ease both;}
+    .page-label{font-family:var(--font-mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;}
+    .search-header h1{font-size:42px;font-weight:800;letter-spacing:-2px;margin-bottom:8px;}
+    .search-header p{font-family:var(--font-mono);font-size:12px;color:var(--text-muted);}
+
+    /* Search box */
+    .search-box{position:relative;margin-bottom:12px;animation:fadeUp 0.5s 0.1s ease both;z-index:20;}
+    .search-input{
+      width:100%;padding:18px 56px 18px 20px;
+      background:var(--surface);border:1px solid var(--border);
+      border-radius:var(--radius);color:var(--text);
+      font-family:var(--font-mono);font-size:15px;
+      outline:none;transition:all 0.2s;
+    }
+    .search-input:focus{border-color:var(--neon-blue);box-shadow:0 0 0 3px rgba(79,195,247,0.1);}
+    .search-input::placeholder{color:var(--text-muted);}
+    .search-icon{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:20px;pointer-events:none;}
+
+    /* Suggestions */
+    .suggestions{
+      display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;
+      background:var(--surface2);border:1px solid var(--border);
+      border-radius:var(--radius-sm);z-index:10;overflow:hidden;
+    }
+    .suggestion-item{
+      padding:10px 16px;font-family:var(--font-mono);font-size:13px;
+      cursor:pointer;transition:background 0.15s;color:var(--text-dim);
+      display:flex;align-items:center;gap:10px;
+    }
+    .suggestion-item:hover{background:rgba(79,195,247,0.08);color:var(--neon-blue);}
+    .suggestion-item::before{content:'⚡';font-size:11px;}
+
+    /* Stats row */
+    .stats-row{
+      display:flex;gap:12px;margin-bottom:28px;flex-wrap:wrap;
+      animation:fadeUp 0.5s 0.15s ease both;
+      position:relative;z-index:1;
+    }
+    .stat-chip{
+      padding:8px 16px;border-radius:20px;
+      font-family:var(--font-mono);font-size:12px;font-weight:500;
+    }
+    .stat-total   {background:rgba(79,195,247,0.1);color:var(--neon-blue);border:1px solid rgba(79,195,247,0.2);}
+    .stat-direct  {background:rgba(57,255,133,0.1);color:var(--neon-green);border:1px solid rgba(57,255,133,0.2);}
+    .stat-inferred{background:rgba(29,233,213,0.08);color:var(--neon-teal);border:1px solid rgba(29,233,213,0.15);}
+
+    /* Results */
+    .results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
+
+    .result-card{
+      background:var(--surface);border:1px solid var(--border);
+      border-radius:var(--radius);padding:20px;
+      cursor:pointer;transition:all 0.2s;
+      display:flex;align-items:center;gap:16px;
+    }
+    .result-card:hover{border-color:var(--border-hover);transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,0.3);}
+    .result-card.direct  {border-left:3px solid var(--neon-green);}
+    .result-card.inferred{border-left:3px solid var(--neon-teal);}
+
+    .result-avatar{
+      width:44px;height:44px;border-radius:50%;flex-shrink:0;
+      display:flex;align-items:center;justify-content:center;
+      font-size:18px;font-weight:800;color:#080810;
+    }
+    .result-avatar.direct  {background:linear-gradient(135deg,var(--neon-blue),var(--neon-teal));box-shadow:0 0 16px rgba(79,195,247,0.35);}
+    .result-avatar.inferred{background:linear-gradient(135deg,var(--neon-teal),var(--neon-green));box-shadow:0 0 16px rgba(29,233,213,0.35);}
+
+    .result-info{flex:1;min-width:0;}
+    .result-name{font-size:15px;font-weight:700;letter-spacing:-0.3px;}
+    .result-skill{font-family:var(--font-mono);font-size:11px;margin-top:4px;}
+    .result-skill.direct  {color:var(--neon-green);}
+    .result-skill.inferred{color:var(--neon-teal);}
+
+    .result-badge{
+      font-family:var(--font-mono);font-size:9px;font-weight:700;
+      padding:3px 8px;border-radius:4px;letter-spacing:1px;flex-shrink:0;
+    }
+    .result-badge.direct  {background:rgba(57,255,133,0.12);color:var(--neon-green);border:1px solid rgba(57,255,133,0.2);}
+    .result-badge.inferred{background:rgba(29,233,213,0.1);color:var(--neon-teal);border:1px solid rgba(29,233,213,0.15);}
+
+    /* Empty / initial states */
+    .state-box{
+      text-align:center;padding:80px 20px;
+      font-family:var(--font-mono);font-size:13px;color:var(--text-muted);
+      position:relative;z-index:1;
+    }
+    .state-box .icon{font-size:48px;margin-bottom:16px;display:block;}
+
+    /* Divider */
+    .section-label{
+      font-family:var(--font-mono);font-size:10px;letter-spacing:2.5px;
+      text-transform:uppercase;color:var(--text-muted);
+      margin:24px 0 12px;display:flex;align-items:center;gap:10px;
+    }
+    .section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+    @keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeUp  {from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)}}
+    @keyframes pulse   {0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.6;transform:scale(0.85)}}
+  </style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a class="topbar-logo" href="index.html"><span class="logo-dot"></span>SkillGraph</a>
+  <div class="topbar-nav">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="people.html">People</a>
+    <a href="graph.html">Graph</a>
+    <a href="search.html" class="active">Search</a>
+    <a href="add-user.html">+ Add</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  <div class="search-header">
+    <div class="page-label">// skill search</div>
+    <h1>Find by Skill</h1>
+    <p>Search any skill to instantly see who has it — directly or through inference.</p>
+  </div>
+
+  <div class="search-box">
+    <input class="search-input" id="searchInput" type="text"
+           placeholder="e.g. Python, React, Docker…" autocomplete="off">
+    <span class="search-icon">🔍</span>
+    <div class="suggestions" id="suggestions"></div>
+  </div>
+
+  <div class="stats-row" id="statsRow" style="display:none;margin-top:8px">
+    <span class="stat-chip stat-total"   id="statTotal"></span>
+    <span class="stat-chip stat-direct"  id="statDirect"></span>
+    <span class="stat-chip stat-inferred"id="statInferred"></span>
+  </div>
+
+  <div id="resultsArea">
+    <div class="state-box">
+      <span class="icon">⚡</span>
+      Type a skill above to search across all people
+    </div>
+  </div>
+</div>
+
+<script>
+  let debounceTimer = null;
+  const input       = document.getElementById("searchInput");
+  const suggestBox  = document.getElementById("suggestions");
+  const resultsArea = document.getElementById("resultsArea");
+  const statsRow    = document.getElementById("statsRow");
+
+  // Auto-focus
+  input.focus();
+
+  // Pre-fill from URL param if any
+  const urlSkill = new URLSearchParams(window.location.search).get("skill");
+  if (urlSkill) { input.value = urlSkill; doSearch(urlSkill); }
+
+  input.addEventListener("input", () => {
+    clearTimeout(debounceTimer);
+    const val = input.value.trim();
+    if (!val) { resetUI(); return; }
+    debounceTimer = setTimeout(() => doSearch(val), 300);
+  });
+
+  input.addEventListener("keydown", e => {
+    if (e.key === "Escape") { resetUI(); input.value = ""; }
+  });
+
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".search-box")) suggestBox.style.display = "none";
+  });
+
+  function doSearch(skill) {
+    resultsArea.innerHTML = '<div class="state-box"><span class="icon" style="animation:pulse 1s infinite">⚙</span>Searching…</div>';
+    statsRow.style.display = "none";
+
+    fetch("/search?skill=" + encodeURIComponent(skill))
+      .then(r => r.json())
+      .then(data => {
+        // Suggestions
+        if (data.suggestions && data.suggestions.length > 0) {
+          suggestBox.innerHTML = data.suggestions
+            .map(s => `<div class="suggestion-item" onclick="selectSuggestion('${s}')">${s}</div>`)
+            .join("");
+          suggestBox.style.display = "block";
+        } else {
+          suggestBox.style.display = "none";
+        }
+        renderResults(data);
+      })
+      .catch(() => {
+        resultsArea.innerHTML = '<div class="state-box" style="color:#ff4fa3">Search failed. Is the server running?</div>';
+      });
+  }
+
+  function selectSuggestion(skill) {
+    input.value = skill;
+    suggestBox.style.display = "none";
+    doSearch(skill);
+  }
+
+  function renderResults(data) {
+    if (data.total === 0) {
+      statsRow.style.display = "none";
+      resultsArea.innerHTML =
+        '<div class="state-box"><span class="icon">🤷</span>No one found with skill matching "' + data.skill + '"</div>';
+      return;
+    }
+
+    // Stats
+    document.getElementById("statTotal").textContent    = data.total + " people found";
+    document.getElementById("statDirect").textContent   = "⚡ " + data.directCount + " direct";
+    document.getElementById("statInferred").textContent = "🔗 " + data.inferredCount + " inferred";
+    statsRow.style.display = "flex";
+
+    const direct   = data.results.filter(r => r.type === "direct");
+    const inferred = data.results.filter(r => r.type === "inferred");
+
+    let html = "";
+
+    if (direct.length > 0) {
+      html += '<div class="section-label">⚡ Direct Match</div>';
+      html += '<div class="results-grid">';
+      direct.forEach(r => { html += buildCard(r); });
+      html += '</div>';
+    }
+
+    if (inferred.length > 0) {
+      html += '<div class="section-label">🔗 Inferred Match</div>';
+      html += '<div class="results-grid">';
+      inferred.forEach(r => { html += buildCard(r); });
+      html += '</div>';
+    }
+
+    resultsArea.innerHTML = html;
+
+    // Add click handlers
+    resultsArea.querySelectorAll(".result-card").forEach(card => {
+      card.addEventListener("click", () => {
+        window.location.href = "person.html?name=" + encodeURIComponent(card.dataset.name);
+      });
+    });
+  }
+
+  function buildCard(r) {
+    return `
+      <div class="result-card ${r.type}" data-name="${r.person}">
+        <div class="result-avatar ${r.type}">${r.person.charAt(0).toUpperCase()}</div>
+        <div class="result-info">
+          <div class="result-name">${r.person}</div>
+          <div class="result-skill ${r.type}">${r.matchedSkill}</div>
+        </div>
+        <span class="result-badge ${r.type}">${r.type === "direct" ? "DIRECT" : "INFERRED"}</span>
+      </div>`;
+  }
+
+  function resetUI() {
+    suggestBox.style.display = "none";
+    statsRow.style.display   = "none";
+    resultsArea.innerHTML    = '<div class="state-box"><span class="icon">⚡</span>Type a skill above to search across all people</div>';
+  }
+</script>
+  <script src="/pwa-register.js"></script>
+</body>
+</html>

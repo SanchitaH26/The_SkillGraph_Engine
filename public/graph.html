@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SkillGraph">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>Full Graph — SkillGraph</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+</head>
+<body>
+
+<nav class="topbar">
+  <a class="topbar-logo" href="index.html">
+    <span class="logo-dot"></span>SkillGraph
+  </a>
+  <div class="topbar-nav">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="people.html">People</a>
+    <a href="graph.html" class="active">Graph</a>
+    <a href="add-user.html">+ Add</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+  <div class="graph-header" style="animation:fadeDown 0.5s ease both">
+    <div style="font-family:var(--font-mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px">// visualisation</div>
+    <h1 style="font-size:42px;font-weight:800;letter-spacing:-2px">Full Skill Graph</h1>
+  </div>
+
+  <div class="graph-container" style="animation:fadeUp 0.5s 0.1s ease both">
+    <div class="graph-toolbar">
+      <div class="graph-legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#4fc3f7;box-shadow:0 0 6px #4fc3f7"></div>
+          Person
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#39ff85;box-shadow:0 0 6px #39ff85"></div>
+          Skill
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#ff9f43;box-shadow:0 0 6px #ff9f43"></div>
+          Project
+        </div>
+      </div>
+      <div style="margin-left:auto;font-family:var(--font-mono);font-size:11px;color:var(--text-muted)">
+        drag · scroll to zoom · click to select
+      </div>
+    </div>
+    <div id="network"></div>
+  </div>
+
+</div>
+
+<script src="script.js"></script>
+  <script src="/pwa-register.js"></script>
+</body>
+</html>

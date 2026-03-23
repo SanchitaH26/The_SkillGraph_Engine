@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SkillGraph">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>Person — SkillGraph</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <style>
+    :root {
+      --bg:#080810; --surface:#12121e; --surface2:#1a1a2e; --border:rgba(255,255,255,0.07);
+      --neon-blue:#4fc3f7; --neon-green:#39ff85; --neon-orange:#ff9f43;
+      --neon-pink:#ff4fa3; --neon-teal:#1de9d5; --accent:#7c6fff;
+      --text:#eeeef5; --text-muted:#5a5a7a; --text-dim:#9090b0;
+      --font-display:'Syne',sans-serif; --font-mono:'JetBrains Mono',monospace;
+      --radius:14px; --radius-sm:8px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:var(--font-display);background:var(--bg);color:var(--text);min-height:100vh;}
+    body::before{content:'';position:fixed;inset:0;z-index:0;
+      background-image:linear-gradient(rgba(79,195,247,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(79,195,247,0.04) 1px,transparent 1px);
+      background-size:48px 48px;pointer-events:none;}
+
+    .topbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;
+      padding:16px 32px;background:rgba(8,8,16,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+    .topbar-logo{font-family:var(--font-display);font-weight:800;font-size:17px;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:10px;}
+    .logo-dot{width:10px;height:10px;border-radius:50%;background:var(--neon-green);box-shadow:0 0 12px var(--neon-green);animation:pulse 2s ease-in-out infinite;}
+    .topbar-nav{display:flex;gap:4px;}
+    .topbar-nav a{padding:7px 16px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:12px;color:var(--text-dim);text-decoration:none;transition:all 0.2s;border:1px solid transparent;}
+    .topbar-nav a:hover,.topbar-nav a.active{color:var(--neon-blue);background:rgba(79,195,247,0.08);border-color:rgba(79,195,247,0.2);}
+
+    .page-wrap{position:relative;z-index:1;max-width:1050px;margin:0 auto;padding:0 32px 80px;}
+
+    .person-header{padding:52px 0 36px;display:flex;align-items:center;gap:24px;animation:fadeDown 0.5s ease both;}
+    .p-avatar{width:72px;height:72px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+      font-size:28px;font-weight:800;color:#080810;
+      background:linear-gradient(135deg,var(--neon-blue),var(--neon-teal));
+      box-shadow:0 0 36px rgba(79,195,247,0.4);}
+    .p-name{font-size:36px;font-weight:800;letter-spacing:-1.5px;}
+    .p-sub{font-family:var(--font-mono);font-size:12px;color:var(--text-muted);margin-top:6px;}
+
+    .s-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;}
+    .s-card-header{padding:14px 20px;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--text-muted);display:flex;align-items:center;gap:10px;}
+    .s-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+    .legend-item{display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:11px;color:var(--text-muted);}
+    .legend-dot{width:9px;height:9px;border-radius:50%;}
+
+    #network{width:100%;height:420px;background:transparent;}
+
+    .lists-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;animation:fadeUp 0.5s 0.2s ease both;}
+
+    .tag-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;transition:transform 0.2s;cursor:default;}
+    .tag-item:hover{transform:translateX(4px);}
+    .tag-item.direct  {background:rgba(57,255,133,0.07);color:var(--neon-green);border:1px solid rgba(57,255,133,0.18);}
+    .tag-item.inferred{background:rgba(29,233,213,0.07);color:var(--neon-teal); border:1px solid rgba(29,233,213,0.15);}
+    .tag-item.project {background:rgba(255,159,67,0.07); color:var(--neon-orange);border:1px solid rgba(255,159,67,0.18);}
+    .tag-item .badge{margin-left:auto;font-size:9px;font-weight:700;font-family:var(--font-mono);letter-spacing:1px;background:rgba(29,233,213,0.15);color:var(--neon-teal);padding:2px 6px;border-radius:4px;}
+
+    .inferred-banner{display:none;background:rgba(29,233,213,0.06);border:1px solid rgba(29,233,213,0.18);border-radius:var(--radius-sm);padding:14px 18px;margin-bottom:20px;font-family:var(--font-mono);font-size:12px;color:var(--neon-teal);line-height:1.7;}
+    .empty-state{padding:24px 16px;text-align:center;font-family:var(--font-mono);font-size:12px;color:var(--text-muted);}
+    #error-msg{display:none;background:rgba(255,79,163,0.08);border:1px solid rgba(255,79,163,0.2);color:var(--neon-pink);padding:14px 18px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:12px;margin-bottom:20px;}
+
+    .bottom-actions{display:flex;align-items:center;gap:12px;margin-top:32px;flex-wrap:wrap;animation:fadeUp 0.5s 0.3s ease both;}
+    .back-link{display:inline-flex;align-items:center;gap:8px;color:var(--text-muted);text-decoration:none;font-family:var(--font-mono);font-size:12px;transition:color 0.2s;}
+    .back-link::before{content:'←';}
+    .back-link:hover{color:var(--neon-blue);}
+    .analyse-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--accent),var(--neon-pink));color:white;font-family:var(--font-display);font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 0 24px rgba(124,111,255,0.35);transition:all 0.2s;}
+    .analyse-btn:hover{transform:translateY(-2px);box-shadow:0 0 36px rgba(124,111,255,0.55);}
+    .pdf-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:var(--radius-sm);background:rgba(255,159,67,0.12);color:var(--neon-orange);font-family:var(--font-display);font-size:14px;font-weight:700;border:1px solid rgba(255,159,67,0.3);cursor:pointer;transition:all 0.2s;}
+    .pdf-btn:hover{background:rgba(255,159,67,0.2);box-shadow:0 0 20px rgba(255,159,67,0.25);transform:translateY(-2px);}
+
+
+    @keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeUp  {from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)}}
+    @keyframes pulse   {0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.6;transform:scale(0.85)}}
+    @media(max-width:700px){.lists-row{grid-template-columns:1fr}.p-name{font-size:26px}.bottom-actions{flex-direction:column;align-items:flex-start}}
+  </style>
+</head>
+<body>
+<nav class="topbar">
+  <a class="topbar-logo" href="index.html"><span class="logo-dot"></span>SkillGraph</a>
+  <div class="topbar-nav">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="people.html" class="active">People</a>
+    <a href="graph.html">Graph</a>
+    <a href="search.html">Search</a>
+    <a href="add-user.html">+ Add</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  <div class="person-header">
+    <div class="p-avatar" id="avatarInitial">?</div>
+    <div>
+      <div class="p-name" id="personName">Loading…</div>
+      <div class="p-sub">Skill &amp; Project Connections</div>
+    </div>
+  </div>
+
+  <div id="error-msg"></div>
+  <div class="inferred-banner" id="inferredBanner"></div>
+
+  <div class="s-card" style="animation:fadeUp 0.5s 0.1s ease both">
+    <div class="s-card-header">
+      <span class="s-dot" style="background:var(--neon-blue);box-shadow:0 0 8px var(--neon-blue)"></span>
+      Connections Graph
+    </div>
+    <div id="network"></div>
+    <div style="padding:12px 20px;border-top:1px solid var(--border);display:flex;gap:20px;flex-wrap:wrap">
+      <div class="legend-item"><div class="legend-dot" style="background:#4fc3f7;box-shadow:0 0 6px #4fc3f7"></div>Person</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#39ff85;box-shadow:0 0 6px #39ff85"></div>Direct Skill</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#1de9d5;box-shadow:0 0 6px #1de9d5"></div>Inferred Skill</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ff9f43;box-shadow:0 0 6px #ff9f43"></div>Project</div>
+    </div>
+  </div>
+
+  <div class="lists-row">
+    <div class="s-card" style="margin-bottom:0">
+      <div class="s-card-header"><span class="s-dot" style="background:#39ff85;box-shadow:0 0 8px #39ff85"></span>Direct Skills</div>
+      <div style="padding:12px;display:flex;flex-direction:column;gap:6px" id="directList"></div>
+    </div>
+    <div class="s-card" style="margin-bottom:0">
+      <div class="s-card-header"><span class="s-dot" style="background:#1de9d5;box-shadow:0 0 8px #1de9d5"></span>Inferred Skills</div>
+      <div style="padding:12px;display:flex;flex-direction:column;gap:6px" id="inferredList"></div>
+    </div>
+    <div class="s-card" style="margin-bottom:0">
+      <div class="s-card-header"><span class="s-dot" style="background:#ff9f43;box-shadow:0 0 8px #ff9f43"></span>Projects</div>
+      <div style="padding:12px;display:flex;flex-direction:column;gap:6px" id="projectsList"></div>
+    </div>
+  </div>
+
+  <div class="bottom-actions">
+    <a class="back-link" href="people.html">Back to People</a>
+    <a class="analyse-btn" id="analyzeBtn" href="#">🧠 Analyse Career →</a>
+    <button class="pdf-btn" onclick="exportPDF()">📄 Export PDF</button>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const name   = params.get("name") || "Unknown";
+
+  document.getElementById("personName").innerText    = name;
+  document.getElementById("avatarInitial").innerText = name.charAt(0).toUpperCase();
+  document.getElementById("analyzeBtn").href         = "analyse.html?name=" + encodeURIComponent(name);
+
+  let profileData = { direct: [], inferred: [], projects: [] };
+
+  fetch("/person/" + encodeURIComponent(name))
+    .then(res => { if (!res.ok) throw new Error("Server " + res.status); return res.json(); })
+    .then(data => {
+      if (data.error) throw new Error(data.error);
+      const direct   = data.directSkills  || [];
+      const inferred = data.inferredSkills || [];
+      const projects = data.projects       || [];
+
+      profileData = { direct, inferred, projects };
+
+      if (inferred.length > 0) {
+        const b = document.getElementById("inferredBanner");
+        b.style.display = "block";
+        b.innerHTML = "<strong>🔍 " + inferred.length + " skill" + (inferred.length > 1 ? "s" : "") + " auto-inferred</strong> — " + inferred.join(", ");
+      }
+      fillList("directList",   direct,   "direct",   "⚡", null);
+      fillList("inferredList", inferred, "inferred", "🔗", "AUTO");
+      fillList("projectsList", projects, "project",  "📁", null);
+      renderGraph(name, direct, inferred, projects);
+    })
+    .catch(err => {
+      const el = document.getElementById("error-msg");
+      el.style.display = "block";
+      el.innerText = "Failed to load: " + err.message;
+    });
+
+  function fillList(id, items, cls, icon, badge) {
+    const el = document.getElementById(id);
+    if (!items || items.length === 0) { el.innerHTML = '<div class="empty-state">None found</div>'; return; }
+    items.forEach(item => {
+      const d = document.createElement("div");
+      d.className = "tag-item " + cls;
+      d.innerHTML = "<span>" + icon + "</span>" + item + (badge ? '<span class="badge">' + badge + "</span>" : "");
+      el.appendChild(d);
+    });
+  }
+
+  // ── PDF EXPORT ──────────────────────────────────────────────────
+  function exportPDF() {
+    const btn = document.querySelector(".pdf-btn");
+    btn.textContent = "Preparing...";
+    btn.disabled = true;
+
+    // Load jsPDF + html2canvas in parallel
+    function loadScript(src) {
+      return new Promise((res, rej) => {
+        if (document.querySelector(`script[src="${src}"]`)) return res();
+        const s = document.createElement("script");
+        s.src = src; s.onload = res; s.onerror = rej;
+        document.head.appendChild(s);
+      });
+    }
+
+    Promise.all([
+      loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"),
+      loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js")
+    ]).then(() => {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "a4" });
+
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const mg    = 40;
+      let y       = 0;
+
+      // ── Helper: new page if needed ──
+      function checkPage(needed) {
+        if (y + needed > pageH - 50) { doc.addPage(); y = mg; }
+      }
+
+      // ── Helper: horizontal rule ──
+      function rule(color) {
+        doc.setDrawColor(...color);
+        doc.setLineWidth(0.5);
+        doc.line(mg, y, pageW - mg, y);
+        y += 12;
+      }
+
+      // ── Helper: section heading ──
+      function sectionHeading(label, r, g, b) {
+        checkPage(36);
+        // Accent left bar
+        doc.setFillColor(r, g, b);
+        doc.rect(mg, y - 2, 3, 16, "F");
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(r, g, b);
+        doc.text(label.toUpperCase(), mg + 10, y + 11);
+        y += 24;
+      }
+
+      // ── Helper: tag chips row ──
+      function tagRow(items, r, g, b) {
+        if (!items || items.length === 0) {
+          doc.setFontSize(9); doc.setFont("helvetica", "italic");
+          doc.setTextColor(140, 140, 160);
+          doc.text("None", mg + 10, y); y += 18; return;
+        }
+        const chipH  = 16, chipPad = 8, gap = 6;
+        let x = mg + 10;
+        items.forEach(item => {
+          const tw = doc.getTextWidth(item);
+          const cw = tw + chipPad * 2;
+          if (x + cw > pageW - mg) { x = mg + 10; y += chipH + gap; checkPage(chipH + gap); }
+          // chip bg
+          doc.setFillColor(r, g, b, 0.12);
+          doc.setDrawColor(r, g, b);
+          doc.setLineWidth(0.4);
+          doc.roundedRect(x, y - 11, cw, chipH, 4, 4, "FD");
+          // chip text
+          doc.setFontSize(8); doc.setFont("helvetica", "normal");
+          doc.setTextColor(r, g, b);
+          doc.text(item, x + chipPad, y);
+          x += cw + gap;
+        });
+        y += chipH + 4;
+      }
+
+      // ═══════════════════════════════
+      // PAGE 1 — COVER HEADER
+      // ═══════════════════════════════
+
+      // Dark header band
+      doc.setFillColor(8, 8, 16);
+      doc.rect(0, 0, pageW, 110, "F");
+
+      // Accent top line
+      doc.setFillColor(79, 195, 247);
+      doc.rect(0, 0, pageW, 3, "F");
+
+      // SkillGraph wordmark
+      doc.setFontSize(11); doc.setFont("helvetica", "bold");
+      doc.setTextColor(79, 195, 247);
+      doc.text("SKILLGRAPH", mg, 28);
+
+      // Dot separator
+      doc.setFillColor(57, 255, 133);
+      doc.circle(mg + doc.getTextWidth("SKILLGRAPH") + 8, 24, 3, "F");
+
+      // "Profile Report" label
+      doc.setFontSize(9); doc.setFont("helvetica", "normal");
+      doc.setTextColor(90, 90, 122);
+      doc.text("Profile Report", mg + doc.getTextWidth("SKILLGRAPH") + 18, 28);
+
+      // Person name — big
+      doc.setFontSize(34); doc.setFont("helvetica", "bold");
+      doc.setTextColor(238, 238, 245);
+      doc.text(name, mg, 68);
+
+      // Avatar circle (initial letter)
+      const avatarX = pageW - mg - 28;
+      doc.setFillColor(14, 32, 53);
+      doc.circle(avatarX, 55, 28, "F");
+      doc.setDrawColor(79, 195, 247);
+      doc.setLineWidth(1.5);
+      doc.circle(avatarX, 55, 28, "S");
+      doc.setFontSize(20); doc.setFont("helvetica", "bold");
+      doc.setTextColor(79, 195, 247);
+      doc.text(name.charAt(0).toUpperCase(), avatarX - 7, 62);
+
+      // Meta row
+      doc.setFontSize(9); doc.setFont("helvetica", "normal");
+      doc.setTextColor(90, 90, 122);
+      const meta = "Generated: " + new Date().toLocaleDateString("en-IN", {day:"2-digit",month:"short",year:"numeric"})
+        + "   |   Direct Skills: " + profileData.direct.length
+        + "   |   Inferred Skills: " + profileData.inferred.length
+        + "   |   Projects: " + profileData.projects.length;
+      doc.text(meta, mg, 92);
+
+      // Bottom accent line of header
+      doc.setFillColor(57, 255, 133);
+      doc.rect(0, 107, pageW, 1.5, "F");
+
+      y = 132;
+
+      // ═══════════════════════════════
+      // SKILL SUMMARY BOXES
+      // ═══════════════════════════════
+      const boxW = (pageW - mg * 2 - 16) / 3;
+      const boxes = [
+        { label: "Direct Skills",   val: profileData.direct.length,   r:57,  g:255, b:133 },
+        { label: "Inferred Skills", val: profileData.inferred.length, r:29,  g:233, b:213 },
+        { label: "Projects",        val: profileData.projects.length, r:255, g:159, b:67  },
+      ];
+      boxes.forEach((box, i) => {
+        const bx = mg + i * (boxW + 8);
+        doc.setFillColor(18, 18, 30);
+        doc.setDrawColor(box.r, box.g, box.b, 0.3);
+        doc.setLineWidth(0.5);
+        doc.roundedRect(bx, y, boxW, 52, 6, 6, "FD");
+        // accent top
+        doc.setFillColor(box.r, box.g, box.b);
+        doc.roundedRect(bx, y, boxW, 3, 2, 2, "F");
+        // number
+        doc.setFontSize(26); doc.setFont("helvetica", "bold");
+        doc.setTextColor(box.r, box.g, box.b);
+        doc.text(String(box.val), bx + 14, y + 34);
+        // label
+        doc.setFontSize(8); doc.setFont("helvetica", "normal");
+        doc.setTextColor(90, 90, 122);
+        doc.text(box.label, bx + 14, y + 47);
+      });
+      y += 68;
+
+      rule([30, 30, 50]);
+
+      // ═══════════════════════════════
+      // DIRECT SKILLS
+      // ═══════════════════════════════
+      sectionHeading("Direct Skills", 57, 255, 133);
+      tagRow(profileData.direct, 57, 255, 133);
+      y += 14;
+
+      // ═══════════════════════════════
+      // INFERRED SKILLS
+      // ═══════════════════════════════
+      checkPage(60);
+      sectionHeading("Inferred Skills", 29, 233, 213);
+      // Explanation note
+      doc.setFontSize(8); doc.setFont("helvetica", "italic");
+      doc.setTextColor(90, 90, 122);
+      doc.text("Auto-inferred based on direct skills using the SkillGraph inference engine.", mg + 10, y);
+      y += 14;
+      tagRow(profileData.inferred, 29, 233, 213);
+      y += 14;
+
+      // ═══════════════════════════════
+      // PROJECTS
+      // ═══════════════════════════════
+      checkPage(60);
+      sectionHeading("Projects", 255, 159, 67);
+      tagRow(profileData.projects, 255, 159, 67);
+      y += 20;
+
+      // ═══════════════════════════════
+      // GRAPH SCREENSHOT (same page)
+      // ═══════════════════════════════
+      const networkEl = document.getElementById("network");
+      html2canvas(networkEl, {
+        backgroundColor: "#12121e",
+        scale: 1.5,
+        useCORS: true,
+        logging: false
+      }).then(canvas => {
+
+        const imgData = canvas.toDataURL("image/png");
+        const maxW    = pageW - mg * 2;
+        // Fit graph height to remaining space, max 260pt, min 180pt
+        const remaining = pageH - y - 60; // 60 for footer + legend
+        const maxH   = Math.min(260, Math.max(180, remaining));
+
+        const ratio  = Math.min(maxW / canvas.width, maxH / canvas.height);
+        const imgW   = canvas.width  * ratio;
+        const imgH   = canvas.height * ratio;
+        const imgX   = mg + (maxW - imgW) / 2;
+
+        // If it won't fit at all, add a new page
+        if (y + imgH + 60 > pageH - 28) {
+          doc.addPage();
+          y = mg;
+        }
+
+        checkPage(imgH + 60);
+
+        rule([30, 30, 50]);
+        sectionHeading("Connections Graph", 124, 111, 255);
+
+        // Graph card bg
+        doc.setFillColor(18, 18, 30);
+        doc.setDrawColor(40, 40, 70);
+        doc.setLineWidth(0.5);
+        doc.roundedRect(mg - 6, y - 6, maxW + 12, imgH + 12, 8, 8, "FD");
+        doc.addImage(imgData, "PNG", imgX, y, imgW, imgH);
+        y += imgH + 14;
+
+        // Legend inline
+        const legend = [
+          { label: "Person",         r:79,  g:195, b:247 },
+          { label: "Direct Skill",   r:57,  g:255, b:133 },
+          { label: "Inferred Skill", r:29,  g:233, b:213 },
+          { label: "Project",        r:255, g:159, b:67  },
+        ];
+        let lx = mg + 10;
+        doc.setFontSize(8);
+        legend.forEach(l => {
+          doc.setFillColor(l.r, l.g, l.b);
+          doc.circle(lx, y - 3, 3.5, "F");
+          doc.setTextColor(100, 100, 130);
+          doc.setFont("helvetica", "normal");
+          doc.text(l.label, lx + 7, y);
+          lx += doc.getTextWidth(l.label) + 24;
+        });
+        y += 16;
+
+        finishAndSave();
+      }).catch(() => {
+        // Graph screenshot failed — save without graph
+        finishAndSave();
+      });
+
+      function finishAndSave() {
+        // ═══════════════════════════════
+        // FOOTER on all pages
+        // ═══════════════════════════════
+        const totalPages = doc.internal.getNumberOfPages();
+        for (let p = 1; p <= totalPages; p++) {
+          doc.setPage(p);
+          doc.setFillColor(8, 8, 16);
+          doc.rect(0, pageH - 28, pageW, 28, "F");
+          doc.setFillColor(30, 30, 50);
+          doc.rect(0, pageH - 29, pageW, 1, "F");
+          doc.setFontSize(8); doc.setFont("helvetica", "normal");
+          doc.setTextColor(60, 60, 90);
+          doc.text("SkillGraph  —  Skill & Career Intelligence", mg, pageH - 10);
+          doc.text("Page " + p + " of " + totalPages, pageW - mg - 40, pageH - 10);
+        }
+        doc.save(name.replace(/\s+/g, "_") + "_SkillGraph_Profile.pdf");
+        btn.textContent = "Export PDF";
+        btn.disabled = false;
+      }
+
+    }).catch(() => {
+      alert("Failed to load PDF library. Check your internet connection.");
+      btn.textContent = "Export PDF";
+      btn.disabled = false;
+    });
+  }
+
+  function renderGraph(personName, direct, inferred, projects) {
+    const nodes = [], edges = [];
+    nodes.push({ id:"__p", label:personName,
+      color:{background:"#0a1828",border:"#4fc3f7",highlight:{background:"#4fc3f7",border:"#9de8ff"}},
+      font:{color:"#4fc3f7",size:16,face:"JetBrains Mono"}, size:30, shape:"dot",
+      shadow:{enabled:true,size:18,color:"rgba(79,195,247,0.5)"}
+    });
+    direct.forEach(s => {
+      const id = "d__" + s;
+      nodes.push({id, label:s, color:{background:"#0d2218",border:"#39ff85",highlight:{background:"#39ff85",border:"#80ffb0"}},
+        font:{color:"#39ff85",size:12,face:"JetBrains Mono"}, size:18, shape:"dot"});
+      edges.push({from:"__p",to:id,label:"HAS_SKILL",color:{color:"rgba(57,255,133,0.4)",highlight:"#39ff85"},
+        font:{color:"rgba(57,255,133,0.6)",size:9,face:"JetBrains Mono",align:"middle"},width:1.5,smooth:{type:"curvedCW",roundness:0.2}});
+    });
+    inferred.forEach(s => {
+      const id = "i__" + s;
+      if (nodes.find(n => n.id === id)) return;
+      nodes.push({id, label:s, color:{background:"#081e1e",border:"#1de9d5",highlight:{background:"#1de9d5",border:"#80fff7"}},
+        font:{color:"#1de9d5",size:11,face:"JetBrains Mono"}, size:13, shape:"dot", borderDashes:[5,3]});
+      edges.push({from:"__p",to:id,label:"INFERRED",color:{color:"rgba(29,233,213,0.25)",highlight:"#1de9d5"},
+        font:{color:"rgba(29,233,213,0.5)",size:9,face:"JetBrains Mono",align:"middle"},width:1,dashes:true,smooth:{type:"curvedCCW",roundness:0.3}});
+    });
+    projects.forEach(p => {
+      const id = "p__" + p;
+      nodes.push({id, label:p, color:{background:"#1e1008",border:"#ff9f43",highlight:{background:"#ff9f43",border:"#ffcc80"}},
+        font:{color:"#ff9f43",size:12,face:"JetBrains Mono"}, size:18, shape:"dot"});
+      edges.push({from:"__p",to:id,label:"WORKED_ON",color:{color:"rgba(255,159,67,0.4)",highlight:"#ff9f43"},
+        font:{color:"rgba(255,159,67,0.5)",size:9,face:"JetBrains Mono",align:"middle"},width:1.5,smooth:{type:"curvedCW",roundness:0.15}});
+    });
+    new vis.Network(document.getElementById("network"),
+      {nodes:new vis.DataSet(nodes),edges:new vis.DataSet(edges)},
+      {nodes:{borderWidth:1.5},edges:{arrows:{to:{enabled:true,scaleFactor:0.5}}},
+       physics:{solver:"forceAtlas2Based",forceAtlas2Based:{gravitationalConstant:-65,springLength:120,springConstant:0.05,damping:0.88},stabilization:{iterations:200}},
+       interaction:{hover:true,tooltipDelay:100}});
+  }
+</script>
+  <script src="/pwa-register.js"></script>
+</body>
+</html>

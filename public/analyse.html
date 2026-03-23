@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SkillGraph">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>Career Analysis — SkillGraph</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#080810;--surface:#12121e;--surface2:#1a1a2e;--border:rgba(255,255,255,0.07);--border-hover:rgba(255,255,255,0.15);
+      --neon-blue:#4fc3f7;--neon-green:#39ff85;--neon-orange:#ff9f43;--neon-pink:#ff4fa3;--neon-teal:#1de9d5;--accent:#7c6fff;
+      --text:#eeeef5;--text-muted:#5a5a7a;--text-dim:#9090b0;
+      --font-display:'Syne',sans-serif;--font-mono:'JetBrains Mono',monospace;
+      --radius:14px;--radius-sm:8px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:var(--font-display);background:var(--bg);color:var(--text);min-height:100vh;}
+    body::before{content:'';position:fixed;inset:0;z-index:0;
+      background-image:linear-gradient(rgba(79,195,247,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(79,195,247,0.04) 1px,transparent 1px);
+      background-size:48px 48px;pointer-events:none;}
+
+    /* topbar */
+    .topbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background:rgba(8,8,16,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+    .topbar-logo{font-family:var(--font-display);font-weight:800;font-size:17px;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:10px;}
+    .logo-dot{width:10px;height:10px;border-radius:50%;background:var(--neon-green);box-shadow:0 0 12px var(--neon-green);animation:pulse 2s ease-in-out infinite;}
+    .topbar-nav{display:flex;gap:4px;}
+    .topbar-nav a{padding:7px 16px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:12px;color:var(--text-dim);text-decoration:none;transition:all 0.2s;border:1px solid transparent;}
+    .topbar-nav a:hover{color:var(--neon-blue);background:rgba(79,195,247,0.08);border-color:rgba(79,195,247,0.2);}
+
+    .page-wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 32px 80px;}
+
+    /* header */
+    .ana-header{padding:52px 0 36px;animation:fadeDown 0.5s ease both;}
+    .page-label{font-family:var(--font-mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;}
+    .ana-header h1{font-size:38px;font-weight:800;letter-spacing:-1.5px;}
+    .ana-header .sub{font-family:var(--font-mono);font-size:12px;color:var(--text-muted);margin-top:8px;}
+
+    /* back */
+    .back-link{display:inline-flex;align-items:center;gap:8px;margin-bottom:24px;color:var(--text-muted);text-decoration:none;font-family:var(--font-mono);font-size:12px;transition:color 0.2s;}
+    .back-link::before{content:'←';}
+    .back-link:hover{color:var(--neon-blue);}
+
+    /* skill chips */
+    .s-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;}
+    .s-card-header{padding:14px 20px;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--text-muted);display:flex;align-items:center;gap:10px;}
+    .s-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+    .skills-bar{display:flex;flex-wrap:wrap;gap:8px;padding:16px 20px;}
+    .sk-chip{padding:4px 12px;border-radius:20px;font-family:var(--font-mono);font-size:12px;font-weight:500;}
+    .sk-chip.direct  {background:rgba(57,255,133,0.1);color:var(--neon-green);border:1px solid rgba(57,255,133,0.2);}
+    .sk-chip.inferred{background:rgba(29,233,213,0.08);color:var(--neon-teal);border:1px solid rgba(29,233,213,0.15);}
+
+    /* section titles */
+    .section-title{font-size:22px;font-weight:800;letter-spacing:-0.8px;margin:36px 0 16px;display:flex;align-items:center;gap:12px;}
+    .badge{font-family:var(--font-mono);font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;}
+    .badge-green {background:rgba(57,255,133,0.1);color:var(--neon-green);border:1px solid rgba(57,255,133,0.2);}
+    .badge-yellow{background:rgba(255,207,67,0.1);color:#ffcf43;border:1px solid rgba(255,207,67,0.2);}
+    .badge-blue  {background:rgba(79,195,247,0.1);color:var(--neon-blue);border:1px solid rgba(79,195,247,0.2);}
+
+    /* role cards */
+    .roles-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;}
+    .role-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:all 0.2s;}
+    .role-card:hover{border-color:var(--border-hover);transform:translateY(-2px);}
+    .role-card.matched    {border-color:rgba(57,255,133,0.25);}
+    .role-card.close      {border-color:rgba(255,207,67,0.2);}
+    .role-card.aspirational{border-color:rgba(79,195,247,0.15);}
+
+    .role-top{padding:20px 20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:14px;}
+    .role-emoji{font-size:30px;line-height:1;flex-shrink:0;}
+    .role-info{flex:1;}
+    .role-title{font-size:17px;font-weight:700;letter-spacing:-0.4px;}
+    .role-desc{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.5;}
+
+    .match-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;}
+    .match-pct{font-family:var(--font-mono);font-size:20px;font-weight:700;}
+    .match-pct.high  {color:var(--neon-green);}
+    .match-pct.medium{color:#ffcf43;}
+    .match-pct.low   {color:var(--neon-blue);}
+    .meter-bar{width:80px;height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+    .meter-fill{height:100%;border-radius:2px;}
+    .meter-fill.high  {background:var(--neon-green);box-shadow:0 0 8px var(--neon-green);}
+    .meter-fill.medium{background:#ffcf43;box-shadow:0 0 8px #ffcf43;}
+    .meter-fill.low   {background:var(--neon-blue);box-shadow:0 0 8px var(--neon-blue);}
+
+    .role-body{padding:16px 20px;display:flex;flex-direction:column;gap:14px;}
+    .tag-row{display:flex;flex-wrap:wrap;gap:6px;}
+    .row-label{font-family:var(--font-mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;}
+    .mini-tag{padding:3px 9px;border-radius:5px;font-family:var(--font-mono);font-size:11px;}
+    .mini-tag.have   {background:rgba(57,255,133,0.08);color:var(--neon-green);border:1px solid rgba(57,255,133,0.15);}
+    .mini-tag.missing{background:rgba(255,79,163,0.08);color:var(--neon-pink);border:1px solid rgba(255,79,163,0.2);}
+
+    .courses-section{background:rgba(79,195,247,0.04);border:1px solid rgba(79,195,247,0.12);border-radius:var(--radius-sm);padding:12px 14px;}
+    .course-item{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.05);}
+    .course-item:last-child{border-bottom:none;}
+    .course-skill{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);}
+    .course-link{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--neon-blue);text-decoration:none;padding:3px 10px;border-radius:4px;background:rgba(79,195,247,0.08);border:1px solid rgba(79,195,247,0.2);transition:all 0.2s;}
+    .course-link:hover{background:rgba(79,195,247,0.18);}
+
+    .empty-ana{grid-column:1/-1;padding:40px;text-align:center;font-family:var(--font-mono);font-size:13px;color:var(--text-muted);}
+    .loading-state{text-align:center;padding:80px 20px;font-family:var(--font-mono);font-size:13px;color:var(--text-muted);animation:pulse 1.5s ease-in-out infinite;}
+    #error-box{display:none;background:rgba(255,79,163,0.08);border:1px solid rgba(255,79,163,0.2);color:var(--neon-pink);padding:14px 18px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:12px;margin-bottom:20px;}
+
+    @keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeUp  {from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)}}
+    @keyframes pulse   {0%,100%{opacity:1}50%{opacity:0.5}}
+  </style>
+</head>
+<body>
+<nav class="topbar">
+  <a class="topbar-logo" href="index.html"><span class="logo-dot"></span>SkillGraph</a>
+  <div class="topbar-nav">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="people.html">People</a>
+    <a href="graph.html">Graph</a>
+    <a href="add-user.html">+ Add</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  <div class="ana-header">
+    <a class="back-link" id="backLink" href="people.html">Back to Profile</a>
+    <div class="page-label">// career analysis</div>
+    <h1 id="pageTitle">Analysing…</h1>
+    <div class="sub" id="pageSub">Loading skill data…</div>
+  </div>
+
+  <div id="error-box"></div>
+  <div id="mainContent"><div class="loading-state">⚙ Running career analysis…</div></div>
+</div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const name   = params.get("name") || "";
+
+  if (!name) {
+    document.getElementById("mainContent").innerHTML = '<div class="loading-state" style="color:#ff4fa3">No person specified. Go back and click Analyse Career on a profile.</div>';
+  } else {
+    document.getElementById("pageTitle").innerText = name + " — Career Analysis";
+    document.getElementById("pageSub").innerText   = "Based on direct and inferred skills";
+    document.getElementById("backLink").href        = "person.html?name=" + encodeURIComponent(name);
+
+    fetch("/analyze/" + encodeURIComponent(name))
+      .then(r => { if (!r.ok) return r.json().then(d => { throw new Error(d.error); }); return r.json(); })
+      .then(data => renderAnalysis(data))
+      .catch(err => {
+        document.getElementById("error-box").style.display = "block";
+        document.getElementById("error-box").innerText = "Error: " + err.message;
+        document.getElementById("mainContent").innerHTML = "";
+      });
+  }
+
+  function renderAnalysis(data) {
+    const el = document.getElementById("mainContent");
+    el.innerHTML = "";
+
+    // skill set summary
+    const sc = document.createElement("div");
+    sc.className = "s-card";
+    sc.innerHTML = '<div class="s-card-header"><span class="s-dot" style="background:#4fc3f7;box-shadow:0 0 8px #4fc3f7"></span>Your Skill Set</div>';
+    const bar = document.createElement("div");
+    bar.className = "skills-bar";
+    (data.directSkills || []).forEach(s => { const c=document.createElement("span"); c.className="sk-chip direct"; c.textContent="⚡ "+s; bar.appendChild(c); });
+    (data.inferredSkills || []).forEach(s => { const c=document.createElement("span"); c.className="sk-chip inferred"; c.textContent="🔗 "+s; bar.appendChild(c); });
+    sc.appendChild(bar);
+    el.appendChild(sc);
+
+    buildSection(el, "✅ You're Ready For",  data.matchedRoles,      "badge-green",  "matched",     "high",   "No fully matched roles yet — keep building skills!");
+    buildSection(el, "🎯 Almost There",      data.closeRoles,        "badge-yellow", "close",       "medium", "No near-match roles found.");
+    buildSection(el, "🚀 Explore & Aspire",  data.aspirationalRoles, "badge-blue",   "aspirational","low",    "No aspirational roles to show.");
+  }
+
+  function buildSection(el, title, roles, badgeCls, cardCls, level, emptyMsg) {
+    const t = document.createElement("div");
+    t.className = "section-title";
+    t.innerHTML = title + ' <span class="badge ' + badgeCls + '">' + roles.length + ' roles</span>';
+    el.appendChild(t);
+    const grid = document.createElement("div");
+    grid.className = "roles-grid";
+    if (!roles || roles.length === 0) {
+      grid.innerHTML = '<div class="empty-ana">' + emptyMsg + '</div>';
+    } else {
+      roles.forEach(r => grid.appendChild(buildCard(r, cardCls, level)));
+    }
+    el.appendChild(grid);
+  }
+
+  function buildCard(role, cls, level) {
+    const card = document.createElement("div");
+    card.className = "role-card " + cls;
+
+    const top = document.createElement("div");
+    top.className = "role-top";
+    top.innerHTML =
+      '<div class="role-emoji">' + role.emoji + '</div>' +
+      '<div class="role-info"><div class="role-title">' + role.title + '</div><div class="role-desc">' + role.description + '</div></div>' +
+      '<div class="match-wrap"><div class="match-pct ' + level + '">' + role.matchPercent + '%</div>' +
+      '<div class="meter-bar"><div class="meter-fill ' + level + '" style="width:' + role.matchPercent + '%"></div></div></div>';
+    card.appendChild(top);
+
+    const body = document.createElement("div");
+    body.className = "role-body";
+
+    const have = [...(role.matchedRequired||[]), ...(role.matchedBonus||[])];
+    if (have.length > 0) {
+      const sec = document.createElement("div");
+      sec.innerHTML = '<div class="row-label">✓ Skills you have</div>';
+      const row = document.createElement("div"); row.className = "tag-row";
+      have.forEach(s => { const t=document.createElement("span"); t.className="mini-tag have"; t.textContent=s; row.appendChild(t); });
+      sec.appendChild(row); body.appendChild(sec);
+    }
+
+    if ((role.missingRequired||[]).length > 0) {
+      const sec = document.createElement("div");
+      sec.innerHTML = '<div class="row-label">✗ Missing skills to qualify</div>';
+      const row = document.createElement("div"); row.className = "tag-row";
+      role.missingRequired.forEach(s => { const t=document.createElement("span"); t.className="mini-tag missing"; t.textContent=s; row.appendChild(t); });
+      sec.appendChild(row); body.appendChild(sec);
+    }
+
+    if ((role.recommendedCourses||[]).length > 0) {
+      const sec = document.createElement("div");
+      sec.innerHTML = '<div class="row-label" style="margin-bottom:8px">📚 Recommended Courses</div>';
+      const box = document.createElement("div"); box.className = "courses-section";
+      role.recommendedCourses.forEach(c => {
+        const item = document.createElement("div"); item.className = "course-item";
+        item.innerHTML = '<span class="course-skill">Learn: <strong style="color:#eeeef5">' + c.skill + '</strong></span>' +
+          '<a class="course-link" href="' + c.url + '" target="_blank" rel="noopener">' + c.name + ' ↗</a>';
+        box.appendChild(item);
+      });
+      sec.appendChild(box); body.appendChild(sec);
+    }
+
+    card.appendChild(body);
+    return card;
+  }
+</script>
+  <script src="/pwa-register.js"></script>
+</body>
+</html>

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SkillGraph">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>Team Builder — SkillGraph</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#080810;--surface:#12121e;--surface2:#1a1a2e;
+      --border:rgba(255,255,255,0.07);--border-hover:rgba(255,255,255,0.15);
+      --neon-blue:#4fc3f7;--neon-green:#39ff85;--neon-orange:#ff9f43;
+      --neon-pink:#ff4fa3;--neon-teal:#1de9d5;--accent:#7c6fff;
+      --text:#eeeef5;--text-muted:#5a5a7a;--text-dim:#9090b0;
+      --font-display:'Syne',sans-serif;--font-mono:'JetBrains Mono',monospace;
+      --radius:14px;--radius-sm:8px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:var(--font-display);background:var(--bg);color:var(--text);min-height:100vh;}
+    body::before{content:'';position:fixed;inset:0;z-index:0;
+      background-image:linear-gradient(rgba(79,195,247,0.04) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(79,195,247,0.04) 1px,transparent 1px);
+      background-size:48px 48px;pointer-events:none;}
+
+    .topbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;
+      padding:16px 32px;background:rgba(8,8,16,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+    .topbar-logo{font-family:var(--font-display);font-weight:800;font-size:17px;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:10px;}
+    .logo-dot{width:10px;height:10px;border-radius:50%;background:var(--neon-green);box-shadow:0 0 12px var(--neon-green);animation:pulse 2s ease-in-out infinite;}
+    .topbar-nav{display:flex;gap:4px;}
+    .topbar-nav a{padding:7px 16px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:12px;color:var(--text-dim);text-decoration:none;transition:all 0.2s;border:1px solid transparent;}
+    .topbar-nav a:hover,.topbar-nav a.active{color:var(--neon-blue);background:rgba(79,195,247,0.08);border-color:rgba(79,195,247,0.2);}
+
+    .page-wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:0 32px 80px;}
+
+    /* Header */
+    .page-header{padding:52px 0 36px;animation:fadeDown 0.5s ease both;}
+    .page-label{font-family:var(--font-mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;}
+    .page-header h1{font-size:42px;font-weight:800;letter-spacing:-2px;}
+    .page-header p{font-family:var(--font-mono);font-size:12px;color:var(--text-muted);margin-top:8px;line-height:1.7;}
+
+    /* Input card */
+    .input-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:28px;animation:fadeUp 0.5s 0.1s ease both;}
+    .input-card-header{padding:14px 20px;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--text-muted);display:flex;align-items:center;gap:10px;}
+    .s-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+    .input-card-body{padding:20px;}
+
+    /* Tag chip input */
+    .tag-wrap{min-height:52px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;display:flex;flex-wrap:wrap;gap:7px;align-items:center;cursor:text;transition:all 0.2s;}
+    .tag-wrap:focus-within{border-color:var(--neon-blue);box-shadow:0 0 0 3px rgba(79,195,247,0.1);}
+    .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:6px;font-family:var(--font-mono);font-size:12px;font-weight:500;background:rgba(79,195,247,0.1);color:var(--neon-blue);border:1px solid rgba(79,195,247,0.2);}
+    .chip .x{cursor:pointer;opacity:0.5;font-size:14px;line-height:1;transition:opacity 0.15s;}
+    .chip .x:hover{opacity:1;}
+    .chip-input{flex:1;min-width:140px;background:transparent;border:none;outline:none;color:var(--text);font-family:var(--font-mono);font-size:13px;padding:4px;}
+    .chip-input::placeholder{color:var(--text-muted);}
+    .input-hint{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);margin-top:8px;}
+
+    .build-btn{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:13px 28px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--accent),var(--neon-blue));color:white;font-family:var(--font-display);font-size:14px;font-weight:700;border:none;cursor:pointer;box-shadow:0 0 24px rgba(124,111,255,0.3);transition:all 0.2s;}
+    .build-btn:hover{transform:translateY(-2px);box-shadow:0 0 36px rgba(124,111,255,0.5);}
+    .build-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+
+    /* Section cards */
+    .s-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;}
+    .s-card-header{padding:14px 20px;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--text-muted);display:flex;align-items:center;gap:10px;}
+
+    /* Status banner */
+    .status-banner{padding:14px 20px;font-family:var(--font-mono);font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;}
+    .status-banner.success{background:rgba(57,255,133,0.07);color:var(--neon-green);border-bottom:1px solid rgba(57,255,133,0.15);}
+    .status-banner.warn   {background:rgba(255,207,67,0.07);color:#ffcf43;border-bottom:1px solid rgba(255,207,67,0.15);}
+
+    /* Optimal team grid */
+    .team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding:16px;}
+
+    .team-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:18px;transition:all 0.2s;cursor:pointer;}
+    .team-card:hover{border-color:var(--border-hover);transform:translateY(-2px);}
+
+    .team-card-top{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+    .team-avatar{width:44px;height:44px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#080810;background:linear-gradient(135deg,var(--neon-blue),var(--neon-teal));box-shadow:0 0 16px rgba(79,195,247,0.3);}
+    .team-name{font-size:16px;font-weight:700;letter-spacing:-0.4px;}
+    .team-pct{font-family:var(--font-mono);font-size:12px;color:var(--neon-green);margin-top:3px;}
+
+    .contrib-label{font-family:var(--font-mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;}
+    .contrib-tags{display:flex;flex-wrap:wrap;gap:5px;}
+    .contrib-tag{padding:3px 9px;border-radius:5px;font-family:var(--font-mono);font-size:11px;background:rgba(57,255,133,0.08);color:var(--neon-green);border:1px solid rgba(57,255,133,0.15);}
+
+    /* Uncovered skills */
+    .uncovered-row{padding:14px 20px;display:flex;flex-wrap:wrap;gap:7px;align-items:center;}
+    .uncov-chip{padding:4px 12px;border-radius:6px;font-family:var(--font-mono);font-size:12px;background:rgba(255,79,163,0.08);color:var(--neon-pink);border:1px solid rgba(255,79,163,0.2);}
+
+    /* Similarity section */
+    .sim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding:16px;}
+    .sim-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;}
+    .sim-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+    .sim-names{font-size:14px;font-weight:700;letter-spacing:-0.3px;}
+    .sim-pct{margin-left:auto;font-family:var(--font-mono);font-size:18px;font-weight:700;color:var(--neon-teal);}
+    .sim-bar-wrap{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:10px;}
+    .sim-bar-fill{height:100%;background:var(--neon-teal);box-shadow:0 0 8px var(--neon-teal);border-radius:2px;}
+    .sim-shared{display:flex;flex-wrap:wrap;gap:5px;}
+    .sim-tag{padding:2px 8px;border-radius:4px;font-family:var(--font-mono);font-size:10px;background:rgba(29,233,213,0.08);color:var(--neon-teal);border:1px solid rgba(29,233,213,0.15);}
+
+    /* All people table */
+    .people-table{width:100%;border-collapse:collapse;}
+    .people-table th{padding:10px 16px;font-family:var(--font-mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);text-align:left;border-bottom:1px solid var(--border);}
+    .people-table td{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px;vertical-align:top;}
+    .people-table tr:last-child td{border-bottom:none;}
+    .people-table tr:hover td{background:rgba(255,255,255,0.02);}
+    .pct-bar-wrap{width:80px;height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:6px;}
+    .pct-bar{height:100%;border-radius:2px;}
+    .covered-skill{display:inline-block;padding:2px 7px;border-radius:4px;font-family:var(--font-mono);font-size:10px;margin:2px;background:rgba(57,255,133,0.08);color:var(--neon-green);border:1px solid rgba(57,255,133,0.12);}
+    .missing-skill{display:inline-block;padding:2px 7px;border-radius:4px;font-family:var(--font-mono);font-size:10px;margin:2px;background:rgba(255,79,163,0.07);color:var(--neon-pink);border:1px solid rgba(255,79,163,0.15);}
+
+    /* States */
+    .loading-state{text-align:center;padding:60px 20px;font-family:var(--font-mono);font-size:13px;color:var(--text-muted);}
+    #error-box{display:none;background:rgba(255,79,163,0.08);border:1px solid rgba(255,79,163,0.2);color:var(--neon-pink);padding:14px 18px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:12px;margin-bottom:20px;}
+
+    @keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeUp  {from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)}}
+    @keyframes pulse   {0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.6;transform:scale(0.85)}}
+  </style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a class="topbar-logo" href="index.html"><span class="logo-dot"></span>SkillGraph</a>
+  <div class="topbar-nav">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="people.html">People</a>
+    <a href="graph.html">Graph</a>
+    <a href="search.html">Search</a>
+    <a href="teambuilder.html" class="active">Team</a>
+    <a href="add-user.html">+ Add</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+  <div class="page-header">
+    <div class="page-label">// team builder</div>
+    <h1>Build Your Team</h1>
+    <p>Enter the skills your project needs. The system finds who covers what,<br>
+       suggests the optimal team combination, and shows skill overlap between members.</p>
+  </div>
+
+  <div id="error-box"></div>
+
+  <!-- Skill input -->
+  <div class="input-card">
+    <div class="input-card-header">
+      <span class="s-dot" style="background:var(--neon-blue);box-shadow:0 0 8px var(--neon-blue)"></span>
+      Required Skills for Your Project
+    </div>
+    <div class="input-card-body">
+      <div class="tag-wrap" id="skillWrap" onclick="document.getElementById('chipInput').focus()">
+        <input class="chip-input" id="chipInput" placeholder="e.g. React, Python, Docker… press Enter to add">
+      </div>
+      <p class="input-hint">Add all skills the project needs. Both direct and inferred skills are considered.</p>
+      <button class="build-btn" id="buildBtn" onclick="buildTeam()">⚡ Build Optimal Team</button>
+    </div>
+  </div>
+
+  <div id="results"></div>
+
+</div>
+
+<script>
+  const skills = [];
+
+  // ── Chip input setup ──
+  const chipInput = document.getElementById("chipInput");
+  const skillWrap = document.getElementById("skillWrap");
+
+  function addChip(val) {
+    val = val.trim().replace(/,$/, "");
+    if (!val || skills.includes(val)) return;
+    skills.push(val);
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.innerHTML = val + '<span class="x">×</span>';
+    chip.querySelector(".x").addEventListener("click", () => {
+      skills.splice(skills.indexOf(val), 1);
+      chip.remove();
+    });
+    skillWrap.insertBefore(chip, chipInput);
+  }
+
+  chipInput.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addChip(chipInput.value); chipInput.value = ""; }
+    if (e.key === "Backspace" && !chipInput.value && skills.length > 0) {
+      const last = skills.pop();
+      skillWrap.querySelectorAll(".chip")[skillWrap.querySelectorAll(".chip").length - 1].remove();
+    }
+  });
+  chipInput.addEventListener("blur", () => { if (chipInput.value.trim()) { addChip(chipInput.value); chipInput.value = ""; } });
+
+  // ── Build team ──
+  async function buildTeam() {
+    if (skills.length === 0) { showError("Please add at least one required skill."); return; }
+    hideError();
+
+    const btn = document.getElementById("buildBtn");
+    btn.disabled = true; btn.textContent = "⏳ Analysing…";
+
+    const results = document.getElementById("results");
+    results.innerHTML = '<div class="loading-state">⚙ Finding the best team combination…</div>';
+
+    try {
+      const res  = await fetch("/teambuilder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ skills })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      renderResults(data);
+    } catch (err) {
+      showError("Error: " + err.message);
+      results.innerHTML = "";
+    } finally {
+      btn.disabled = false; btn.textContent = "⚡ Build Optimal Team";
+    }
+  }
+
+  // ── Render all results ──
+  function renderResults(data) {
+    const el = document.getElementById("results");
+    el.innerHTML = "";
+
+    // 1. Optimal team
+    const teamCard = document.createElement("div");
+    teamCard.className = "s-card";
+    teamCard.style.animation = "fadeUp 0.4s ease both";
+
+    const statusClass = data.fullyCovered ? "success" : "warn";
+    const statusIcon  = data.fullyCovered ? "✅" : "⚠️";
+    const statusMsg   = data.fullyCovered
+      ? "All required skills are covered by this team!"
+      : "Partial coverage — missing: " + data.stillUncovered.join(", ");
+
+    teamCard.innerHTML =
+      '<div class="s-card-header"><span class="s-dot" style="background:var(--neon-green);box-shadow:0 0 8px var(--neon-green)"></span>Optimal Team (' + data.optimalTeam.length + ' people)</div>' +
+      '<div class="status-banner ' + statusClass + '">' + statusIcon + ' ' + statusMsg + '</div>';
+
+    if (data.stillUncovered.length > 0) {
+      const uncovDiv = document.createElement("div");
+      uncovDiv.className = "uncovered-row";
+      uncovDiv.innerHTML = '<span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);margin-right:4px">No one has:</span>';
+      data.stillUncovered.forEach(s => {
+        const c = document.createElement("span"); c.className = "uncov-chip"; c.textContent = s;
+        uncovDiv.appendChild(c);
+      });
+      teamCard.appendChild(uncovDiv);
+    }
+
+    const teamGrid = document.createElement("div");
+    teamGrid.className = "team-grid";
+    data.optimalTeam.forEach((member, idx) => {
+      const avatarColors = [
+        ["#4fc3f7","#1de9d5"], ["#39ff85","#4fc3f7"], ["#ff9f43","#ff4fa3"],
+        ["#7c6fff","#4fc3f7"], ["#1de9d5","#39ff85"]
+      ];
+      const [c1, c2] = avatarColors[idx % avatarColors.length];
+      const card = document.createElement("div");
+      card.className = "team-card";
+      card.onclick = () => { window.location.href = "person.html?name=" + encodeURIComponent(member.person); };
+      card.innerHTML =
+        '<div class="team-card-top">' +
+        '<div class="team-avatar" style="background:linear-gradient(135deg,' + c1 + ',' + c2 + ');box-shadow:0 0 16px ' + c1 + '44">' + member.person.charAt(0).toUpperCase() + '</div>' +
+        '<div><div class="team-name">' + member.person + '</div>' +
+        '<div class="team-pct">Covers ' + member.coveragePct + '% of required skills</div></div></div>' +
+        '<div class="contrib-label">Unique contribution to team</div>' +
+        '<div class="contrib-tags">' + member.contributes.map(s => '<span class="contrib-tag">' + s + '</span>').join("") + '</div>';
+      teamGrid.appendChild(card);
+    });
+    teamCard.appendChild(teamGrid);
+    el.appendChild(teamCard);
+
+    // 2. Skill similarity between team members
+    if (data.similarities && data.similarities.length > 0) {
+      const simCard = document.createElement("div");
+      simCard.className = "s-card";
+      simCard.style.animation = "fadeUp 0.4s 0.1s ease both";
+      simCard.innerHTML = '<div class="s-card-header"><span class="s-dot" style="background:var(--neon-teal);box-shadow:0 0 8px var(--neon-teal)"></span>Skill Overlap Between Team Members</div>';
+      const simGrid = document.createElement("div");
+      simGrid.className = "sim-grid";
+      data.similarities.forEach(sim => {
+        const card = document.createElement("div");
+        card.className = "sim-card";
+        card.innerHTML =
+          '<div class="sim-top">' +
+          '<div class="sim-names">' + sim.personA + ' &amp; ' + sim.personB + '</div>' +
+          '<div class="sim-pct">' + sim.similarity + '%</div></div>' +
+          '<div class="sim-bar-wrap"><div class="sim-bar-fill" style="width:' + sim.similarity + '%"></div></div>' +
+          '<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-bottom:7px">' + sim.sharedSkills.length + ' shared skills</div>' +
+          '<div class="sim-shared">' + sim.sharedSkills.slice(0, 8).map(s => '<span class="sim-tag">' + s + '</span>').join("") +
+          (sim.sharedSkills.length > 8 ? '<span class="sim-tag">+' + (sim.sharedSkills.length - 8) + ' more</span>' : '') + '</div>';
+        simGrid.appendChild(card);
+      });
+      simCard.appendChild(simGrid);
+      el.appendChild(simCard);
+    }
+
+    // 3. All people coverage breakdown
+    const allCard = document.createElement("div");
+    allCard.className = "s-card";
+    allCard.style.animation = "fadeUp 0.4s 0.2s ease both";
+    allCard.innerHTML = '<div class="s-card-header"><span class="s-dot" style="background:var(--neon-orange);box-shadow:0 0 8px var(--neon-orange)"></span>Everyone\'s Coverage Breakdown</div>';
+
+    const table = document.createElement("table");
+    table.className = "people-table";
+    table.innerHTML =
+      '<thead><tr><th>Person</th><th>Coverage</th><th>Skills They Have</th><th>Skills Missing</th></tr></thead>';
+    const tbody = document.createElement("tbody");
+
+    data.allPeople.forEach(p => {
+      if (p.coveragePct === 0) return; // skip people with 0 coverage
+      const barColor = p.coveragePct >= 70 ? "var(--neon-green)" : p.coveragePct >= 40 ? "#ffcf43" : "var(--neon-blue)";
+      const tr = document.createElement("tr");
+      tr.style.cursor = "pointer";
+      tr.onclick = () => { window.location.href = "person.html?name=" + encodeURIComponent(p.person); };
+      tr.innerHTML =
+        '<td><strong>' + p.person + '</strong></td>' +
+        '<td><span style="font-family:var(--font-mono);font-size:14px;font-weight:700;color:' + barColor + '">' + p.coveragePct + '%</span>' +
+        '<div class="pct-bar-wrap"><div class="pct-bar" style="width:' + p.coveragePct + '%;background:' + barColor + ';box-shadow:0 0 6px ' + barColor + '"></div></div></td>' +
+        '<td>' + p.covered.map(s => '<span class="covered-skill">' + s + '</span>').join("") + '</td>' +
+        '<td>' + p.missing.map(s => '<span class="missing-skill">' + s + '</span>').join("") + '</td>';
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    allCard.appendChild(table);
+    el.appendChild(allCard);
+  }
+
+  function showError(msg) {
+    const e = document.getElementById("error-box");
+    e.textContent = msg; e.style.display = "block";
+  }
+  function hideError() {
+    document.getElementById("error-box").style.display = "none";
+  }
+</script>
+  <script src="/pwa-register.js"></script>
+</body>
+</html>
